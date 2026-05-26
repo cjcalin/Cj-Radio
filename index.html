@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CJ RADIO — En Vivo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital@0;1&display=swap');
+
+  :root {
+    --cyan:      #00c8e8;
+    --cyan-dim:  #0a4a58;
+    --cyan-glow: #00eeff;
+    --blue:      #1a8aff;
+    --dark:      #060d18;
+    --white-soft:#d0eaf5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--white-soft);
+    font-family: 'Space Mono', monospace;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.06'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.5;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 25%, rgba(6,13,24,0.9) 100%);
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+    pointer-events: none;
+    z-index: 98;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 900px;
+    max-width: 95vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 32px;
+  }
+
+  .header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--cyan-dim);
+    padding-bottom: 12px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,200,232,0.5), 0 0 60px rgba(26,138,255,0.3);
+    line-height: 1;
+  }
+
+  .logo span { color: var(--white-soft); font-size: 2rem; }
+
+  .on-air {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .on-air-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ff2244;
+    animation: blink 1.2s ease-in-out infinite;
+    box-shadow: 0 0 8px #ff2244;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.1} }
+
+  /* CD */
+  .cd-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .cd-stage {
+    position: relative;
+    width: 260px;
+    height: 260px;
+  }
+
+  .glow-orb {
+    position: absolute;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,200,232,0.08) 0%, transparent 70%);
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%,100%{ opacity:.5; transform:translate(-50%,-50%) scale(1); }
+    50%    { opacity:1;   transform:translate(-50%,-50%) scale(1.15); }
+  }
+
+  .cd-disc {
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    position: relative;
+    animation: spin 4s linear infinite;
+    animation-play-state: paused;
+    background:
+      conic-gradient(
+        from 0deg,
+        rgba(0,200,232,0.4) 0deg,
+        rgba(26,138,255,0.55) 45deg,
+        rgba(160,80,255,0.45) 90deg,
+        rgba(0,240,200,0.3) 135deg,
+        rgba(255,255,255,0.18) 180deg,
+        rgba(26,138,255,0.5) 225deg,
+        rgba(0,200,232,0.4) 270deg,
+        rgba(160,80,255,0.35) 315deg,
+        rgba(0,200,232,0.4) 360deg
+      ),
+      radial-gradient(circle at 38% 32%, rgba(255,255,255,0.22) 0%, transparent 45%),
+      radial-gradient(circle at center, #1a2a3a 0%, #0d1a2a 30%, #080f1c 55%, #060d18 100%);
+    box-shadow:
+      0 0 0 1px rgba(0,200,232,0.2),
+      0 0 40px rgba(0,200,232,0.12),
+      inset 0 0 30px rgba(0,0,0,0.6);
+  }
+
+  .cd-disc.playing { animation-play-state: running; }
+
+  .cd-disc::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 45deg,
+      rgba(255,255,255,0.14) 0deg,
+      transparent 35deg,
+      transparent 185deg,
+      rgba(255,255,255,0.07) 210deg,
+      transparent 240deg
+    );
+    mix-blend-mode: screen;
+  }
+
+  .cd-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0,200,232,0.07);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  .cd-label {
+    position: absolute;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(10,22,40,0.92) 0%, rgba(6,13,24,0.75) 100%);
+    border: 1px solid rgba(0,200,232,0.12);
+  }
+
+  .cd-label-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem;
+    color: var(--cyan);
+    letter-spacing: 0.12em;
+    text-align: center;
+    line-height: 1.2;
+    text-shadow: 0 0 8px rgba(0,200,232,0.6);
+  }
+
+  .cd-hub {
+    position: absolute;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #d0eaf5 0%, #8ab8d0 40%, #2a4a6a 70%, #0d1a2a 100%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    z-index: 3;
+    box-shadow: 0 0 10px rgba(0,200,232,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cd-hub-hole {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--dark);
+  }
+
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+  .track-info { text-align: center; width: 100%; }
+
+  .track-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 260px;
+    text-shadow: 0 0 10px rgba(0,200,232,0.4);
+  }
+
+  .track-artist {
+    font-family: 'Courier Prime', monospace;
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--cyan-dim);
+    margin-top: 4px;
+  }
+
+  /* Right */
+  .right-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    justify-content: center;
+  }
+
+  .visualizer-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--cyan-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .visualizer {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 80px;
+    padding: 8px;
+    background: rgba(0,200,232,0.03);
+    border: 1px solid rgba(0,200,232,0.12);
+    border-radius: 2px;
+  }
+
+  .bar {
+    flex: 1;
+    background: linear-gradient(to top, var(--blue), var(--cyan), #a0f8ff);
+    border-radius: 1px 1px 0 0;
+    min-height: 2px;
+    transition: height 0.08s ease;
+    box-shadow: 0 0 6px rgba(0,200,232,0.2);
+  }
+
+  .freq-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--cyan);
+    text-shadow: 0 0 15px rgba(0,200,232,0.6);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .freq-unit {
+    font-size: 1rem;
+    color: var(--cyan-dim);
+    vertical-align: super;
+    margin-left: 4px;
+  }
+
+  .genres { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .genre-pill {
+    padding: 4px 12px;
+    border: 1px solid var(--cyan-dim);
+    border-radius: 1px;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .genre-pill:hover, .genre-pill.active {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0,200,232,0.07);
+    box-shadow: 0 0 10px rgba(0,200,232,0.15);
+  }
+
+  .controls { display: flex; align-items: center; gap: 16px; }
+
+  .btn-play {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--cyan);
+    background: transparent;
+    color: var(--cyan);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 0 15px rgba(0,200,232,0.2);
+    flex-shrink: 0;
+  }
+
+  .btn-play:hover {
+    background: rgba(0,200,232,0.1);
+    box-shadow: 0 0 25px rgba(0,200,232,0.4);
+  }
+
+  .volume-section { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .vol-label { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--cyan-dim); }
+
+  input[type=range] {
+    width: 100%;
+    appearance: none;
+    height: 2px;
+    background: var(--cyan-dim);
+    outline: none;
+    border-radius: 1px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--cyan);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,200,232,0.6);
+  }
+
+  .statusbar {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--cyan-dim);
+    padding-top: 12px;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--cyan-dim);
+    text-transform: uppercase;
+  }
+
+  .status-clock {
+    color: var(--cyan);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 8px rgba(0,200,232,0.4);
+  }
+
+  .ticker { overflow: hidden; max-width: 300px; }
+
+  .ticker-inner {
+    display: inline-block;
+    white-space: nowrap;
+    animation: ticker 20s linear infinite;
+  }
+
+  @keyframes ticker { 0%{transform:translateX(100%)} 100%{transform:translateX(-100%)} }
+
+  .status-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--cyan);
+    margin: 0 8px;
+    box-shadow: 0 0 6px var(--cyan);
+  }
+
+  .error-msg { font-size: 0.65rem; color: #ff4466; letter-spacing: 0.1em; min-height: 14px; }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<div class="container">
+
+  <div class="header">
+    <div class="logo">CJ <span>RADIO</span></div>
+    <div class="on-air"><div class="on-air-dot"></div>EN VIVO</div>
+  </div>
+
+  <div class="cd-section">
+    <div class="cd-stage">
+      <div class="glow-orb"></div>
+      <div class="cd-disc" id="cd-disc">
+        <div class="cd-ring" style="width:240px;height:240px"></div>
+        <div class="cd-ring" style="width:210px;height:210px"></div>
+        <div class="cd-ring" style="width:180px;height:180px"></div>
+        <div class="cd-ring" style="width:150px;height:150px"></div>
+        <div class="cd-label">
+          <div class="cd-label-text" id="label-text">CJ<br>RADIO</div>
+        </div>
+        <div class="cd-hub"><div class="cd-hub-hole"></div></div>
+      </div>
+    </div>
+    <div class="track-info">
+      <div class="track-title" id="track-title">— SELECCIONA UN GÉNERO —</div>
+      <div class="track-artist" id="track-artist">cjradio · stream en vivo</div>
+    </div>
+  </div>
+
+  <div class="right-section">
+    <div>
+      <div class="visualizer-label">Nivel de señal</div>
+      <div class="visualizer" id="visualizer"></div>
+    </div>
+    <div>
+      <div class="freq-display" id="freq-display">88.7 <span class="freq-unit">FM</span></div>
+    </div>
+    <div>
+      <div class="visualizer-label">Géneros</div>
+      <div class="genres" id="genre-buttons"></div>
+    </div>
+    <div class="controls">
+      <button class="btn-play" id="play-btn" onclick="togglePlay()">▶</button>
+      <div class="volume-section">
+        <div class="vol-label">Volumen</div>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8" oninput="setVolume(this.value)">
+      </div>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div class="statusbar">
+    <div class="status-clock" id="clock">00:00:00</div>
+    <div class="ticker">
+      <div class="ticker-inner">
+        CJ RADIO — TRANSMISIÓN EN VIVO
+        <span class="status-dot"></span>
+        MÚSICA INDEPENDIENTE
+        <span class="status-dot"></span>
+        TRUJILLO, PERÚ
+        <span class="status-dot"></span>
+        SINTONÍZANOS
+      </div>
+    </div>
+    <div id="status-text">SEÑAL LISTA</div>
+  </div>
+
+</div>
+
+<audio id="radio-audio" crossorigin="anonymous"></audio>
+
+<script>
+const stations = {
+  "Indie Pop":  { url: "https://ice1.somafm.com/indiepop-128-mp3",    freq: "88.7" },
+  "Lo-Fi":      { url: "https://ice1.somafm.com/groovesalad-128-mp3", freq: "91.9" },
+  "Dream Pop":  { url: "https://ice1.somafm.com/lush-128-mp3",         freq: "96.5" },
+  "Ambient":    { url: "https://ice1.somafm.com/dronezone-128-mp3",    freq: "99.3" },
+  "Electronic": { url: "https://ice1.somafm.com/deepspaceone-128-mp3", freq: "102.1" },
+};
+
+let currentGenre = null, isPlaying = false;
+let audioCtx = null, analyser = null, source = null;
+let bars = [], animFrame = null;
+
+const audio    = document.getElementById('radio-audio');
+const cdDisc   = document.getElementById('cd-disc');
+const playBtn  = document.getElementById('play-btn');
+const freqEl   = document.getElementById('freq-display');
+const titleEl  = document.getElementById('track-title');
+const artistEl = document.getElementById('track-artist');
+const labelEl  = document.getElementById('label-text');
+const errorEl  = document.getElementById('error-msg');
+const statusEl = document.getElementById('status-text');
+const vizEl    = document.getElementById('visualizer');
+
+for (let i = 0; i < 32; i++) {
+  const b = document.createElement('div');
+  b.className = 'bar'; b.style.height = '4px';
+  vizEl.appendChild(b); bars.push(b);
+}
+
+Object.keys(stations).forEach(genre => {
+  const btn = document.createElement('button');
+  btn.className = 'genre-pill';
+  btn.textContent = genre;
+  btn.onclick = () => selectGenre(genre, btn);
+  document.getElementById('genre-buttons').appendChild(btn);
+});
+
+function selectGenre(genre, btn) {
+  document.querySelectorAll('.genre-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentGenre = genre;
+  const s = stations[genre];
+  freqEl.innerHTML = s.freq + ' <span class="freq-unit">FM</span>';
+  titleEl.textContent  = genre.toUpperCase();
+  artistEl.textContent = 'cjradio · stream en vivo';
+  labelEl.textContent  = genre.split(' ')[0].toUpperCase() + '\nRADIO';
+  errorEl.textContent  = '';
+  audio.src = s.url;
+  audio.volume = document.getElementById('volume').value;
+  startPlaying();
+}
+
+function startPlaying() {
+  audio.play().then(() => {
+    isPlaying = true;
+    cdDisc.classList.add('playing');
+    playBtn.textContent = '⏸';
+    statusEl.textContent = 'TRANSMITIENDO';
+    setupAnalyser();
+  }).catch(() => {
+    errorEl.textContent = 'Error de señal — intenta otro género';
+    statusEl.textContent = 'SIN SEÑAL';
+  });
+}
+
+function togglePlay() {
+  if (!currentGenre) { errorEl.textContent = 'Selecciona un género primero'; return; }
+  if (isPlaying) {
+    audio.pause(); isPlaying = false;
+    cdDisc.classList.remove('playing');
+    playBtn.textContent = '▶';
+    statusEl.textContent = 'EN PAUSA';
+    cancelAnimationFrame(animFrame);
+    bars.forEach(b => b.style.height = '4px');
+  } else { startPlaying(); }
+}
+
+function setVolume(v) { audio.volume = v; }
+
+function setupAnalyser() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    source = audioCtx.createMediaElementSource(audio);
+    source.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  animateViz();
+}
+
+function animateViz() {
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  function draw() {
+    analyser.getByteFrequencyData(data);
+    bars.forEach((bar, i) => {
+      const idx = Math.floor(i * data.length / bars.length);
+      bar.style.height = Math.max(2, (data[idx] / 255) * 72) + 'px';
+    });
+    animFrame = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function updateClock() {
+  const n = new Date(), p = x => String(x).padStart(2,'0');
+  document.getElementById('clock').textContent = `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+}
+setInterval(updateClock, 1000); updateClock();
+</script>
+</body>
+</html>
